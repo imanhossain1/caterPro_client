@@ -1,20 +1,19 @@
-import React from "react";
+import HeroSection from "../components/home/HeroSection";
+import PopularPackages from "../components/home/PopularPackages";
+import FoodCategories from "../components/home/FoodCategories";
+import WhyChooseUs from "../components/home/WhyChooseUs";
+import HowItWorks from "../components/home/HowItWorks";
+import CustomerReviews from "../components/home/CustomerReviews";
 
-function Home() {
-    return (
-        <div>
-            Home page
-            <hr />
-            <button className="btn btn-neutral">Neutral</button>
-            <button className="btn btn-primary">Primary</button>
-            <button className="btn btn-secondary">Secondary</button>
-            <button className="btn btn-accent">Accent</button>
-            <button className="btn btn-info">Info</button>
-            <button className="btn btn-success">Success</button>
-            <button className="btn btn-warning">Warning</button>
-            <button className="btn btn-error">Error</button>
-        </div>
-    );
+export default function HomePage() {
+  return (
+    <main>
+      <HeroSection />
+      <PopularPackages />
+      <FoodCategories />
+      <WhyChooseUs />
+      <HowItWorks />
+      <CustomerReviews />
+    </main>
+  );
 }
-
-export default Home;
