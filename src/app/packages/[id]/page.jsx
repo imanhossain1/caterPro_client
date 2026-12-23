@@ -1,148 +1,155 @@
 
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { getPackageById } from "@/lib/api";
 
-const packages = [
-  {
-    id: 1,
-    name: "Wedding Package",
-    description: "Make your wedding celebration special with delicious food.",
-    price: 650,
-    image: "https://images.unsplash.com/photo-1555244162-803834f70033?w=900",
-    menu: ["Chicken Biryani", "Chicken Roast", "Salad", "Dessert"],
-  },
-  {
-    id: 2,
-    name: "Birthday Package",
-    description: "Perfect food arrangements for birthday celebrations.",
-    price: 450,
-    image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=900",
-    menu: ["Fried Rice", "Chicken Fry", "Drinks", "Cake"],
-  },
-  {
-    id: 3,
-    name: "Corporate Package",
-    description: "Professional catering for meetings and office events.",
-    price: 550,
-    image: "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?w=900",
-    menu: ["Polao", "Chicken Curry", "Vegetables", "Drinks"],
-  },
-  {
-    id: 4,
-    name: "Family Party Package",
-    description: "Enjoy special moments with delicious family meals.",
-    price: 500,
-    image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=900",
-    menu: ["Beef Tehari", "Chicken Roast", "Salad", "Dessert"],
-  },
-  {
-    id: 5,
-    name: "Premium Buffet",
-    description: "A premium buffet experience for your special guests.",
-    price: 800,
-    image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900",
-    menu: ["Biryani", "BBQ Chicken", "Drinks", "Desserts"],
-  },
-  {
-    id: 6,
-    name: "Small Event Package",
-    description: "Affordable catering for small family gatherings.",
-    price: 350,
-    image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=900",
-    menu: ["Fried Rice", "Chicken Fry", "Salad", "Drinks"],
-  },
-];
+export default function PackageDetailsPage() {
+  const { id } = useParams();
 
-export default async function PackageDetailsPage({ params }) {
-  const { id } = await params;
+  const [packageData, setPackageData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const selectedPackage = packages.find(
-    (item) => item.id === Number(id)
-  );
+  useEffect(() => {
+    const loadPackage = async () => {
+      try {
+        const data = await getPackageById(id);
+        setPackageData(data);
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  if (!selectedPackage) {
+    if (id) loadPackage();
+  }, [id]);
+
+  if (loading) {
+    return <div className="py-32 text-center">Loading package...</div>;
+  }
+
+  if (error || !packageData) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center bg-[#fffdf7] px-5">
-        <h1 className="text-3xl font-bold text-green-950">
+      <div className="py-32 text-center">
+        <h2 className="text-2xl font-bold text-red-600">
           Package Not Found
-        </h1>
-
-        <Link
-          href="/packages"
-          className="mt-5 rounded-xl bg-orange-500 px-6 py-3 font-semibold text-white"
-        >
+        </h2>
+        <Link href="/packages" className="mt-5 inline-block text-green-900">
           Back to Packages
         </Link>
       </div>
     );
   }
 
+  const isAvailable = packageData.status === "available";
+
   return (
-    <section className="min-h-screen bg-[#fffdf7] px-5 py-16">
+    <main className="min-h-screen bg-[#fffdf7] px-5 py-16">
       <div className="mx-auto max-w-6xl">
 
-        <Link
-          href="/packages"
-          className="font-semibold text-orange-600 hover:underline"
-        >
-          ← Back to Packages
-        </Link>
+        {/* Breadcrumb */}
+        <div className="mb-8 text-sm text-gray-500">
+          <Link href="/">Home</Link> /{" "}
+          <Link href="/packages">Packages</Link> / {packageData.name}
+        </div>
 
-        <div className="mt-8 grid items-center gap-10 md:grid-cols-2">
+        <div className="grid gap-10 md:grid-cols-2">
 
+          {/* Image */}
           <img
-            src={selectedPackage.image}
-            alt={selectedPackage.name}
-            className="h-80 w-full rounded-2xl object-cover md:h-[450px]"
+            src={packageData.image}
+            alt={packageData.name}
+            className="h-[350px] w-full rounded-2xl object-cover md:h-[450px]"
           />
 
-          <div>
-            <p className="font-semibold text-orange-600">
-              CATERPRO PACKAGE DETAILS
+          {/* Details */}
+          <div className="flex flex-col justify-center">
+
+            <p className="font-semibold uppercase text-orange-600">
+              {packageData.category}
             </p>
 
             <h1 className="mt-3 text-3xl font-bold text-green-950 md:text-4xl">
-              {selectedPackage.name}
+              {packageData.name}
             </h1>
 
-            <p className="mt-4 leading-7 text-gray-600">
-              {selectedPackage.description}
+            <p className="mt-5 leading-7 text-gray-600">
+              {packageData.description}
             </p>
 
-            <div className="mt-6 rounded-2xl bg-green-50 p-5">
-              <p className="text-sm text-gray-500">
-                Starting Price Per Person
-              </p>
-
-              <p className="mt-1 text-3xl font-bold text-green-950">
-                ৳{selectedPackage.price}
-              </p>
+            {/* Availability */}
+            <div className="mt-5">
+              <span className={`rounded-full px-4 py-2 text-sm font-semibold ${
+                isAvailable
+                  ? "bg-green-100 text-green-700"
+                  : "bg-red-100 text-red-600"
+              }`}>
+                {isAvailable ? "Available" : "Unavailable"}
+              </span>
             </div>
 
-            <div className="mt-7">
-              <h2 className="text-xl font-bold text-green-950">
-                Included Food Menu
+            {/* Price */}
+            <div className="mt-7 rounded-xl bg-green-50 p-5">
+              <p className="text-sm text-gray-500">Price Per Person</p>
+
+              <h2 className="mt-1 text-3xl font-bold text-orange-600">
+                ৳{packageData.pricePerPerson}
               </h2>
 
-              <ul className="mt-4 space-y-3">
-                {selectedPackage.menu.map((food) => (
-                  <li key={food} className="text-gray-600">
-                    <span className="mr-2 text-orange-500">✓</span>
-                    {food}
-                  </li>
-                ))}
-              </ul>
+              <p className="mt-2 text-sm text-gray-600">
+                Minimum Guests: {packageData.minimumGuests}
+              </p>
             </div>
 
-            <Link
-              href="/contact"
-              className="mt-8 inline-block rounded-xl bg-orange-500 px-7 py-3 font-semibold text-white transition hover:bg-orange-600"
-            >
-              Book This Package
-            </Link>
-          </div>
+            {/* Menu */}
+            <div className="mt-7">
+              <h3 className="mb-3 text-xl font-bold text-green-950">
+                Included Menu
+              </h3>
 
+              <div className="flex flex-wrap gap-2">
+                {packageData.menuItems?.map((menu, index) => (
+                  <span
+                    key={menu._id || index}
+                    className="rounded-full bg-green-50 px-4 py-2 text-sm text-green-900"
+                  >
+                    {menu.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Booking */}
+            {isAvailable ? (
+              <Link
+                href={`/booking?packageId=${packageData._id}`}
+                className="mt-8 rounded-xl bg-green-950 px-7 py-4 text-center font-semibold text-white transition hover:bg-orange-600"
+              >
+                Book This Package →
+              </Link>
+            ) : (
+              <button
+                disabled
+                className="mt-8 cursor-not-allowed rounded-xl bg-gray-300 px-7 py-4 font-semibold text-gray-600"
+              >
+                Currently Unavailable
+              </button>
+            )}
+
+            <Link
+              href="/packages"
+              className="mt-4 text-center text-gray-500 hover:text-orange-600"
+            >
+              ← Explore Other Packages
+            </Link>
+
+          </div>
         </div>
       </div>
-    </section>
+    </main>
   );
 }

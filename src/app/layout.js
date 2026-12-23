@@ -1,5 +1,7 @@
+
 import { Inter } from "next/font/google";
 import "./globals.css";
+
 import Navbar from "../components/shared/Navbar";
 import Footer from "../components/shared/Footer";
 
@@ -10,7 +12,8 @@ const inter = Inter({
 
 export const metadata = {
   title: "CaterPro | Professional Catering Service",
-  description: "Delicious food and professional catering for your special events.",
+  description:
+    "Delicious food and professional catering for your special events.",
 };
 
 export default function RootLayout({ children }) {
@@ -19,9 +22,12 @@ export default function RootLayout({ children }) {
       <body className="min-h-screen flex flex-col font-sans antialiased">
         <Navbar />
 
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          {children}
+        </main>
 
-        <Footer />
+        {/* Footer পরে প্রয়োজন অনুযায়ী চালু করবে */}
+        {/* <Footer /> */}
       </body>
     </html>
   );

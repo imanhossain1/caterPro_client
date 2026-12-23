@@ -1,9 +1,17 @@
+
 "use client";
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { signUp } from "@/lib/auth-client";
 
 export default function RegisterPage() {
+  const router = useRouter();
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -11,6 +19,7 @@ export default function RegisterPage() {
     confirmPassword: "",
   });
 
+  // Input পরিবর্তন হলে State Update হবে
   function handleChange(event) {
     setFormData({
       ...formData,
@@ -18,21 +27,55 @@ export default function RegisterPage() {
     });
   }
 
-  function handleRegister(event) {
+  // Register Submit
+  async function handleRegister(event) {
     event.preventDefault();
 
+    setError("");
+
+    // Password যাচাই
     if (formData.password !== formData.confirmPassword) {
-      alert("Passwords do not match!");
+      setError("Passwords do not match!");
       return;
     }
 
-    // API লাগবে: পরে BetterAuth দিয়ে Register করব।
-    console.log("Register Data:", formData);
+    if (formData.password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      // BetterAuth দিয়ে Customer Account তৈরি
+      const { data, error } = await signUp.email({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+      });
+
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
+      console.log("Registration Successful:", data);
+
+      // Register সফল হলে Home Page-এ যাবে
+      router.replace("/");
+      router.refresh();
+
+    } catch (err) {
+      console.log("Registration Error:", err);
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
+  // Google Login আপাতত চালু হবে না
   function handleGoogleLogin() {
-    // API লাগবে: পরে BetterAuth Google Login যুক্ত করব।
-    console.log("Google Register");
+    setError("Google Login will be available soon.");
   }
 
   return (
@@ -40,6 +83,7 @@ export default function RegisterPage() {
 
       <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
 
+        {/* Heading */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-[#12372a]">
             Create Account
@@ -50,23 +94,29 @@ export default function RegisterPage() {
           </p>
         </div>
 
+        {/* Google Login */}
         <button
           type="button"
           onClick={handleGoogleLogin}
           className="w-full border border-gray-200 py-3 rounded-lg font-semibold hover:bg-gray-50 transition flex items-center justify-center gap-3"
         >
-          <span className="text-xl font-bold text-blue-600">G</span>
+          <span className="text-xl font-bold text-blue-600">
+            G
+          </span>
           Continue with Google
         </button>
 
+        {/* Divider */}
         <div className="flex items-center gap-4 my-6">
           <div className="flex-1 border-t border-gray-200"></div>
           <span className="text-sm text-gray-400">OR</span>
           <div className="flex-1 border-t border-gray-200"></div>
         </div>
 
+        {/* Register Form */}
         <form onSubmit={handleRegister} className="space-y-5">
 
+          {/* Full Name */}
           <div>
             <label className="block font-medium mb-2">
               Full Name
@@ -83,6 +133,7 @@ export default function RegisterPage() {
             />
           </div>
 
+          {/* Email */}
           <div>
             <label className="block font-medium mb-2">
               Email Address
@@ -99,6 +150,7 @@ export default function RegisterPage() {
             />
           </div>
 
+          {/* Password */}
           <div>
             <label className="block font-medium mb-2">
               Password
@@ -116,6 +168,7 @@ export default function RegisterPage() {
             />
           </div>
 
+          {/* Confirm Password */}
           <div>
             <label className="block font-medium mb-2">
               Confirm Password
@@ -133,15 +186,25 @@ export default function RegisterPage() {
             />
           </div>
 
+          {/* Error Message */}
+          {error && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+              {error}
+            </p>
+          )}
+
+          {/* Submit Button */}
           <button
             type="submit"
-            className="w-full bg-[#12372a] text-white py-3 rounded-lg font-semibold hover:bg-orange-500 transition"
+            disabled={loading}
+            className="w-full bg-[#12372a] text-white py-3 rounded-lg font-semibold hover:bg-orange-500 transition disabled:opacity-60"
           >
-            Create Account
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
 
         </form>
 
+        {/* Login Link */}
         <p className="text-center text-gray-600 mt-7">
           Already have an account?{" "}
           <Link

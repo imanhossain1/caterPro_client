@@ -1,120 +1,182 @@
-import Link from "next/link";
 
-const packages = [
-    {
-        id: 1,
-        name: "Wedding Package",
-        description: "Make your wedding celebration special with delicious food.",
-        price: 650,
-        image: "https://images.unsplash.com/photo-1555244162-803834f70033?w=600",
-        menu: ["Chicken Biryani", "Chicken Roast", "Salad", "Dessert"],
-    },
-    {
-        id: 2,
-        name: "Birthday Package",
-        description: "Perfect food arrangements for birthday celebrations.",
-        price: 450,
-        image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600",
-        menu: ["Fried Rice", "Chicken Fry", "Drinks", "Cake"],
-    },
-    {
-        id: 3,
-        name: "Corporate Package",
-        description: "Professional catering for meetings and office events.",
-        price: 550,
-        image: "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?w=600",
-        menu: ["Polao", "Chicken Curry", "Vegetables", "Drinks"],
-    },
-    {
-        id: 4,
-        name: "Family Party Package",
-        description: "Enjoy special moments with delicious family meals.",
-        price: 500,
-        image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=600",
-        menu: ["Beef Tehari", "Chicken Roast", "Salad", "Dessert"],
-    },
-    {
-        id: 5,
-        name: "Premium Buffet",
-        description: "A premium buffet experience for your special guests.",
-        price: 800,
-        image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600",
-        menu: ["Biryani", "BBQ Chicken", "Drinks", "Desserts"],
-    },
-    {
-        id: 6,
-        name: "Small Event Package",
-        description: "Affordable catering for small family gatherings.",
-        price: 350,
-        image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600",
-        menu: ["Fried Rice", "Chicken Fry", "Salad", "Drinks"],
-    },
-];
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { getAllPackages } from "@/lib/api";
 
 export default function PackagesPage() {
-    return (
-        <section className="min-h-screen bg-[#fffdf7] px-5 py-16 md:py-20">
-            <div className="mx-auto max-w-7xl">
-                {/* Page Heading */}
-                <div className="mb-12 text-center">
-                    <p className="font-semibold text-orange-600">OUR CATERING PACKAGES</p>
+  const [packages, setPackages] = useState([]);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  const [price, setPrice] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-                    <h1 className="mt-2 text-3xl font-bold text-green-950 md:text-5xl">Choose Your Perfect Package</h1>
+  useEffect(() => {
+    const loadPackages = async () => {
+      try {
+        setPackages(await getAllPackages());
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-                    <p className="mx-auto mt-4 max-w-xl text-gray-500">
-                        Delicious food and professional catering for weddings, birthdays and every special occasion.
-                    </p>
-                </div>
+    loadPackages();
+  }, []);
 
-                {/* Package Cards */}
-                <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                    {packages.map((item) => (
-                        <div
-                            key={item.id}
-                            className="overflow-hidden rounded-2xl border border-green-900/10 bg-white transition hover:-translate-y-1 hover:shadow-xl"
-                        >
-                            <img src={item.image} alt={item.name} className="h-56 w-full object-cover" />
+  // Search and Filter
+  const categories = [
+    "All",
+    ...new Set(packages.map((item) => item.category).filter(Boolean)),
+  ];
 
-                            <div className="p-6">
-                                <h2 className="text-xl font-bold text-green-950">{item.name}</h2>
+  const filteredPackages = packages.filter((item) => {
+    const matchSearch = item.name.toLowerCase().includes(search.toLowerCase());
+    const matchCategory = category === "All" || item.category === category;
 
-                                <p className="mt-3 text-sm leading-6 text-gray-500">{item.description}</p>
+    const matchPrice =
+      price === "All" ||
+      (price === "low" && item.pricePerPerson <= 500) ||
+      (price === "medium" && item.pricePerPerson > 500 && item.pricePerPerson <= 800) ||
+      (price === "high" && item.pricePerPerson > 800);
 
-                                <div className="mt-5">
-                                    <h3 className="font-semibold text-green-950">Included Menu</h3>
+    return matchSearch && matchCategory && matchPrice;
+  });
 
-                                    <ul className="mt-3 space-y-2">
-                                        {item.menu.map((food) => (
-                                            <li key={food} className="flex items-center gap-2 text-sm text-gray-600">
-                                                <span className="text-orange-500">✓</span>
-                                                {food}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
+  return (
+    <section className="min-h-screen bg-[#fffdf7] px-5 py-16 md:py-20">
+      <div className="mx-auto max-w-7xl">
 
-                                <div className="mt-6 flex items-center justify-between border-t border-gray-100 pt-5">
-                                    <div>
-                                        <p className="text-sm text-gray-500">Starting from</p>
+        {/* Heading */}
+        <div className="mb-10 text-center">
+          <p className="font-semibold text-orange-600">OUR CATERING PACKAGES</p>
+          <h1 className="mt-2 text-3xl font-bold text-green-950 md:text-5xl">
+            Choose Your Perfect Package
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-gray-500">
+            Delicious food and professional catering for every special occasion.
+          </p>
+        </div>
 
-                                        <p className="text-2xl font-bold text-green-950">
-                                            ৳{item.price}
-                                            <span className="text-sm font-normal text-gray-500">/person</span>
-                                        </p>
-                                    </div>
+        {/* Search and Filters */}
+        <div className="mb-10 grid gap-4 rounded-2xl bg-white p-5 shadow-sm md:grid-cols-3">
+          <input
+            type="text"
+            placeholder="Search packages..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="rounded-lg border px-4 py-3 outline-none focus:border-orange-500"
+          />
 
-                                    <Link
-                                        href={`/packages/${item.id}`}
-                                        className="rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-orange-600"
-                                    >
-                                        View Details
-                                    </Link>
-                                </div>
-                            </div>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="rounded-lg border px-4 py-3 outline-none"
+          >
+            {categories.map((item) => (
+              <option key={item} value={item}>{item}</option>
+            ))}
+          </select>
+
+          <select
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            className="rounded-lg border px-4 py-3 outline-none"
+          >
+            <option value="All">All Prices</option>
+            <option value="low">৳500 or less</option>
+            <option value="medium">৳501 - ৳800</option>
+            <option value="high">Above ৳800</option>
+          </select>
+        </div>
+
+        {/* Loading */}
+        {loading && (
+          <p className="py-16 text-center text-green-900">
+            Loading packages...
+          </p>
+        )}
+
+        {/* Error */}
+        {!loading && error && (
+          <p className="py-16 text-center text-red-500">{error}</p>
+        )}
+
+        {/* Package Cards */}
+        {!loading && !error && (
+          <>
+            <p className="mb-5 text-sm text-gray-500">
+              Showing {filteredPackages.length} packages
+            </p>
+
+            {filteredPackages.length === 0 ? (
+              <p className="py-16 text-center text-gray-500">
+                No packages found.
+              </p>
+            ) : (
+              <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredPackages.map((item) => (
+                  <div
+                    key={item._id}
+                    className="overflow-hidden rounded-2xl border border-green-900/10 bg-white transition hover:-translate-y-1 hover:shadow-xl"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="h-56 w-full object-cover"
+                    />
+
+                    <div className="p-6">
+                      <h2 className="text-xl font-bold text-green-950">
+                        {item.name}
+                      </h2>
+
+                      <p className="mt-3 text-sm leading-6 text-gray-500">
+                        {item.description}
+                      </p>
+
+                      <div className="mt-5">
+                        <h3 className="font-semibold text-green-950">
+                          Included Menu
+                        </h3>
+
+                        <ul className="mt-3 space-y-2">
+                          {item.menuItems?.slice(0, 4).map((food, index) => (
+                            <li key={food._id || index} className="text-sm text-gray-600">
+                              <span className="mr-2 text-orange-500">✓</span>
+                              {food.name}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="mt-6 flex items-center justify-between border-t border-gray-100 pt-5">
+                        <div>
+                          <p className="text-sm text-gray-500">Starting from</p>
+                          <p className="text-2xl font-bold text-green-950">
+                            ৳{item.pricePerPerson}
+                            <span className="text-sm font-normal text-gray-500">/person</span>
+                          </p>
                         </div>
-                    ))}
-                </div>
-            </div>
-        </section>
-    );
+
+                        <Link
+                          href={`/packages/${item._id}`}
+                          className="rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-600"
+                        >
+                          View Details
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
 }

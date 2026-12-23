@@ -1,115 +1,231 @@
+
 "use client";
 
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
 
-export default function LoginPage() {
+import { signIn, authClient } from "@/lib/auth-client";
+
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
 
-  // Input থেকে Data সংগ্রহ
-  function handleChange(event) {
+  // Input change
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
     setFormData({
       ...formData,
-      [event.target.name]: event.target.value,
+      [name]: value,
     });
-  }
+  };
 
-  // Login Form Submit
-  function handleLogin(event) {
-    event.preventDefault();
+  // Role অনুযায়ী Dashboard
+  const getDashboardRoute = (role) => {
+    if (role === "admin") {
+      return "/dashboard/admin";
+    }
 
-    // BetterAuth API পরে যুক্ত করব
-    console.log("Login Data:", formData);
-  }
+    if (role === "manager") {
+      return "/dashboard/manager";
+    }
+
+    return "/dashboard/customer";
+  };
+
+  // Login Submit
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setError("");
+    setIsLoading(true);
+
+    try {
+      // Step 1: BetterAuth Login
+      const { error: loginError } = await signIn.email({
+        email: formData.email,
+        password: formData.password,
+      });
+
+      if (loginError) {
+        setError(loginError.message);
+        return;
+      }
+
+      // Step 2: Login Session
+      const {
+        data: sessionData,
+        error: sessionError,
+      } = await authClient.getSession();
+
+      if (sessionError || !sessionData?.user) {
+        setError("Login হয়েছে, কিন্তু User Session পাওয়া যায়নি।");
+        return;
+      }
+
+      // Step 3: User Information
+      const user = sessionData.user;
+      const role = user.role || "customer";
+
+      // Step 4: Dashboard
+      const dashboardRoute = getDashboardRoute(role);
+
+      // Step 5: Callback URL
+      const callbackUrl = searchParams.get("callbackUrl");
+
+      let redirectUrl = dashboardRoute;
+
+      if (
+        callbackUrl &&
+        callbackUrl.startsWith("/") &&
+        !callbackUrl.startsWith("//")
+      ) {
+        if (callbackUrl.startsWith("/dashboard/")) {
+          const isOwnDashboard =
+            callbackUrl === dashboardRoute ||
+            callbackUrl.startsWith(dashboardRoute + "/");
+
+          if (isOwnDashboard) {
+            redirectUrl = callbackUrl;
+          }
+        } else {
+          redirectUrl = callbackUrl;
+        }
+      }
+
+      // Step 6: Redirect
+      router.replace(redirectUrl);
+      router.refresh();
+
+    } catch (err) {
+      console.error("CaterPro Login Error:", err);
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
-    <div className="min-h-[75vh] bg-[#fffdf7] flex items-center justify-center px-6 py-16">
+    <div className="min-h-screen flex items-center justify-center bg-base-200 px-4 py-10">
 
-      <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+      <div className="card w-full max-w-md bg-base-100 shadow-xl">
+        <div className="card-body">
 
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-[#12372a]">
-            Welcome Back!
+          <h1 className="text-center text-3xl font-bold">
+            Welcome Back
           </h1>
 
-          <p className="text-gray-500 mt-2">
-            Login to your CaterPro account
+          <p className="text-center text-base-content/60 mb-4">
+            Login to your CaterPro account.
           </p>
-        </div>
 
-        <form onSubmit={handleLogin} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
 
-          <div>
-            <label className="block font-medium mb-2">
-              Email Address
-            </label>
+            {/* Email */}
+            <div>
+              <label className="label">
+                <span className="label-text font-semibold">
+                  Email Address
+                </span>
+              </label>
 
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Enter your email"
-              required
-              className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-orange-500"
-            />
-          </div>
+              <input
+                type="email"
+                name="email"
+                placeholder="Enter your email"
+                className="input input-bordered w-full"
+                value={formData.email}
+                onChange={handleChange}
+                required
+              />
+            </div>
 
-          <div>
-            <label className="block font-medium mb-2">
-              Password
-            </label>
+            {/* Password */}
+            <div>
+              <label className="label">
+                <span className="label-text font-semibold">
+                  Password
+                </span>
+              </label>
 
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Enter your password"
-              required
-              className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-orange-500"
-            />
-          </div>
+              <input
+                type="password"
+                name="password"
+                placeholder="Enter your password"
+                className="input input-bordered w-full"
+                value={formData.password}
+                onChange={handleChange}
+                required
+              />
+            </div>
 
-          <div className="flex justify-between items-center text-sm">
+            {/* Error */}
+            {error && (
+              <p className="text-sm text-red-500">
+                {error}
+              </p>
+            )}
 
-            <label className="flex items-center gap-2">
-              <input type="checkbox" className="accent-orange-500" />
-              Remember Me
-            </label>
+            {/* Login Button */}
+            <button
+              type="submit"
+              className="btn btn-primary w-full"
+              disabled={isLoading}
+            >
+              {isLoading ? "Signing In..." : "Sign In"}
+            </button>
+
+          </form>
+
+          {/* Register */}
+          <p className="mt-5 text-center text-sm">
+            Don't have an account?{" "}
 
             <Link
-              href="/forgot-password"
-              className="text-orange-500 hover:underline"
+              href={`/register${
+                searchParams.get("callbackUrl")
+                  ? `?callbackUrl=${encodeURIComponent(
+                      searchParams.get("callbackUrl")
+                    )}`
+                  : ""
+              }`}
+              className="link link-primary font-semibold"
             >
-              Forgot Password?
+              Create Account
             </Link>
+          </p>
 
+          <div className="text-center mt-3">
+            <Link href="/" className="link text-sm">
+              Back to Home
+            </Link>
           </div>
 
-          <button
-            type="submit"
-            className="w-full bg-[#12372a] text-white py-3 rounded-lg font-semibold hover:bg-orange-500 transition"
-          >
-            Login
-          </button>
-
-        </form>
-
-        <p className="text-center text-gray-600 mt-7">
-          Don't have an account?{" "}
-          <Link
-            href="/register"
-            className="text-orange-500 font-semibold hover:underline"
-          >
-            Register
-          </Link>
-        </p>
-
+        </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <span className="loading loading-spinner loading-lg"></span>
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }
