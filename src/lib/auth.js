@@ -1,39 +1,43 @@
-
 import { betterAuth } from "better-auth";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-// import { jwt } from "better-auth/plugins";
+import { jwt } from "better-auth/plugins";
+
+const databaseUrl = process.env.MONGODB_URI;
+// console.log(databaseUrl, 'conect mongodb url');
 
 
-const client = new MongoClient(
-  `mongodb+srv://${process.env.CLIENT_SITE_DB_USER}:${process.env.CLIENT_SITE_DB_PASSOWRD}@cluster0.tcyjszt.mongodb.net/fixmate?retryWrites=true&w=majority`
-);
+if (!databaseUrl) {
+  throw new Error("MONGODB_URI is missing");
+}
 
-const db = client.db("fixmate9");
+const client = new MongoClient(databaseUrl);
+
+
+
+const db = client.db("caterpro");
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
   }),
 
+  secret: process.env.BETTER_AUTH_SECRET,
+
   emailAndPassword: {
     enabled: true,
   },
 
-  // User Additional Fields
-user: {
-  additionalFields: {
-    role: {
-      type: "string",
-      required: false,
-      defaultValue: "customer",
-      input: true,
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "customer",
+        input: false,
+      },
     },
   },
-},
-//  plugins: [
-//     jwt(),
-//   ],
 
-  
+  plugins: [jwt()],
 });

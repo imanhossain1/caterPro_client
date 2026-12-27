@@ -2,13 +2,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+
+import { useSession, authClient } from "@/lib/auth-client";
 import { getBookingById } from "@/lib/api";
 
 export default function BookingDetailsPage() {
   const params = useParams();
+  const router = useRouter();
+
   const id = params?.id;
+
+  const { data: session, isPending } = useSession();
 
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,25 +22,68 @@ export default function BookingDetailsPage() {
 
   // Booking Details Load
   useEffect(() => {
-    const loadBooking = async () => {
+    let isMounted = true;
+
+    async function loadBooking() {
       try {
         setLoading(true);
         setError("");
 
-        const data = await getBookingById(id);
+        // Login Check
+        if (!session?.user) {
+          router.push("/login");
+          return;
+        }
 
-        setBooking(data);
-      } catch (error) {
-        setError(error.message || "Failed to load booking details");
+        if (!id) {
+          throw new Error("Booking ID পাওয়া যায়নি।");
+        }
+
+        // Better Auth থেকে JWT Token নেওয়া
+        const tokenResult = await authClient.token();
+
+        if (
+          tokenResult.error ||
+          !tokenResult.data?.token
+        ) {
+          throw new Error("JWT Token পাওয়া যায়নি। আবার Login করো।");
+        }
+
+        const token = tokenResult.data.token;
+
+        console.log("Booking Details Token Available:", !!token);
+
+        // Booking ID এবং JWT Token দিয়ে Details Load
+        const result = await getBookingById(id, token);
+
+        if (isMounted) {
+          setBooking(result?.booking || result);
+        }
+
+      } catch (err) {
+        console.error("BOOKING DETAILS ERROR:", err);
+
+        if (isMounted) {
+          setError(
+            err.message || "Failed to load booking details"
+          );
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
-    };
+    }
 
-    if (id) {
+    if (!isPending && id) {
       loadBooking();
     }
-  }, [id]);
+
+    return () => {
+      isMounted = false;
+    };
+
+  }, [id, session, isPending, router]);
 
   // Date Format
   const formatDate = (date) => {
@@ -42,7 +91,9 @@ export default function BookingDetailsPage() {
 
     const parsedDate = new Date(date);
 
-    if (Number.isNaN(parsedDate.getTime())) return "N/A";
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "N/A";
+    }
 
     return parsedDate.toLocaleDateString("en-GB", {
       day: "2-digit",
@@ -85,10 +136,12 @@ export default function BookingDetailsPage() {
     }
   };
 
-  if (loading) {
+  // Loading
+  if (isPending || loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#fffdf7]">
         <span className="loading loading-spinner loading-lg text-orange-500"></span>
+
         <p className="mt-3 text-gray-500">
           Loading booking details...
         </p>
@@ -96,9 +149,11 @@ export default function BookingDetailsPage() {
     );
   }
 
+  // Error
   if (error || !booking) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#fffdf7] px-5">
+
         <h2 className="text-2xl font-bold text-red-600">
           Booking Not Found
         </h2>
@@ -113,14 +168,17 @@ export default function BookingDetailsPage() {
         >
           Back to My Bookings
         </Link>
+
       </div>
     );
   }
 
+  // Included Menu
   const menu = Array.isArray(booking.includedMenu)
     ? booking.includedMenu
     : [];
 
+  // Total Amount
   const totalAmount =
     booking.totalAmount ||
     Number(booking.pricePerPerson || 0) *
@@ -129,13 +187,17 @@ export default function BookingDetailsPage() {
   const bookingStatus = booking.status?.toLowerCase();
   const paymentStatus = booking.paymentStatus?.toLowerCase();
 
+  // Main UI
   return (
     <div className="min-h-screen bg-[#fffdf7] px-5 py-10">
+
       <div className="max-w-4xl mx-auto">
 
         {/* Breadcrumb */}
         <div className="mb-8">
+
           <div className="text-sm text-gray-500 mb-4">
+
             <Link
               href="/dashboard/customer"
               className="hover:text-orange-500"
@@ -153,6 +215,7 @@ export default function BookingDetailsPage() {
             </Link>
 
             {" / Details"}
+
           </div>
 
           <h1 className="text-3xl font-bold text-[#12372a]">
@@ -164,8 +227,9 @@ export default function BookingDetailsPage() {
           </p>
 
           <p className="text-sm text-gray-500 mt-4 break-all">
-            Booking ID: #{booking._id}
+            Booking ID: #{booking._id || booking.id}
           </p>
+
         </div>
 
         {/* Main Card */}
@@ -173,7 +237,9 @@ export default function BookingDetailsPage() {
 
           {/* Package Information */}
           <div className="flex flex-wrap justify-between items-start gap-4">
+
             <div>
+
               <h2 className="text-2xl font-bold text-[#12372a]">
                 {booking.packageName || "Catering Package"}
               </h2>
@@ -181,6 +247,7 @@ export default function BookingDetailsPage() {
               <p className="text-gray-500 mt-2">
                 {booking.eventType || "Event"}
               </p>
+
             </div>
 
             <span
@@ -190,6 +257,7 @@ export default function BookingDetailsPage() {
             >
               {booking.status || "Unknown"}
             </span>
+
           </div>
 
           <div className="border-t border-gray-100 my-7"></div>
@@ -200,40 +268,57 @@ export default function BookingDetailsPage() {
           </h3>
 
           <div className="grid sm:grid-cols-2 gap-6">
+
             <div>
-              <p className="text-sm text-gray-500">Event Date</p>
+              <p className="text-sm text-gray-500">
+                Event Date
+              </p>
+
               <p className="font-semibold text-[#12372a] mt-1">
                 {formatDate(booking.eventDate)}
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Event Location</p>
+              <p className="text-sm text-gray-500">
+                Event Location
+              </p>
+
               <p className="font-semibold text-[#12372a] mt-1">
                 {booking.eventLocation || "N/A"}
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Total Guests</p>
+              <p className="text-sm text-gray-500">
+                Total Guests
+              </p>
+
               <p className="font-semibold text-[#12372a] mt-1">
                 {booking.guestCount || 0}
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Contact Phone</p>
+              <p className="text-sm text-gray-500">
+                Contact Phone
+              </p>
+
               <p className="font-semibold text-[#12372a] mt-1">
                 {booking.contactPhone || "N/A"}
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Price Per Person</p>
+              <p className="text-sm text-gray-500">
+                Price Per Person
+              </p>
+
               <p className="font-semibold text-[#12372a] mt-1">
                 ৳{formatPrice(booking.pricePerPerson)}
               </p>
             </div>
+
           </div>
 
           {/* Included Menu */}
@@ -244,8 +329,11 @@ export default function BookingDetailsPage() {
           </h3>
 
           {menu.length > 0 ? (
+
             <div className="grid sm:grid-cols-2 gap-3">
+
               {menu.map((item, index) => {
+
                 const menuName =
                   typeof item === "string"
                     ? item
@@ -263,17 +351,24 @@ export default function BookingDetailsPage() {
                     {menuName}
                   </div>
                 );
+
               })}
+
             </div>
+
           ) : (
+
             <p className="text-gray-500">
               Menu information is not available.
             </p>
+
           )}
 
           {/* Special Requirements */}
           {booking.specialRequirements && (
+
             <div className="mt-7 bg-orange-50 p-4 rounded-xl">
+
               <p className="font-semibold text-[#12372a]">
                 Special Instructions:
               </p>
@@ -281,7 +376,9 @@ export default function BookingDetailsPage() {
               <p className="text-gray-600 mt-2">
                 {booking.specialRequirements}
               </p>
+
             </div>
+
           )}
 
           {/* Payment Summary */}
@@ -292,16 +389,20 @@ export default function BookingDetailsPage() {
           </h3>
 
           <div className="space-y-4">
+
             <div className="flex justify-between text-gray-600 gap-3">
+
               <span>Guests × Price</span>
 
               <span>
                 {booking.guestCount} × ৳
                 {formatPrice(booking.pricePerPerson)}
               </span>
+
             </div>
 
             <div className="flex justify-between items-center border-t pt-4">
+
               <span className="font-bold text-[#12372a]">
                 Total Amount
               </span>
@@ -309,9 +410,11 @@ export default function BookingDetailsPage() {
               <span className="text-2xl font-bold text-[#12372a]">
                 ৳{formatPrice(totalAmount)}
               </span>
+
             </div>
 
             <div className="flex justify-between items-center">
+
               <span className="text-gray-500">
                 Payment Status
               </span>
@@ -325,29 +428,38 @@ export default function BookingDetailsPage() {
               >
                 {booking.paymentStatus || "Unpaid"}
               </span>
+
             </div>
+
           </div>
 
           {/* Payment Notice */}
           {bookingStatus !== "completed" &&
             paymentStatus !== "paid" && (
+
               <div className="mt-6 bg-orange-50 text-orange-700 p-4 rounded-xl text-sm">
                 Payment will be available after your event is completed.
               </div>
+
             )}
 
           {bookingStatus === "completed" &&
             paymentStatus !== "paid" && (
+
               <div className="mt-6 bg-green-50 text-green-700 p-4 rounded-xl text-sm">
                 Your event is completed. You can now proceed with payment.
               </div>
+
             )}
 
           {paymentStatus === "paid" && (
+
             <div className="mt-6 bg-green-50 text-green-700 p-4 rounded-xl text-sm">
               Payment completed successfully.
             </div>
+
           )}
+
         </div>
 
         {/* Back Button */}
@@ -357,7 +469,9 @@ export default function BookingDetailsPage() {
         >
           ← Back to My Bookings
         </Link>
+
       </div>
+
     </div>
   );
 }

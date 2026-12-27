@@ -11,21 +11,19 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
 
-  // Input change
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
+  // Input Change
+  const handleChange = (e) => {
     setFormData({
       ...formData,
-      [name]: value,
+      [e.target.name]: e.target.value,
     });
   };
 
@@ -50,7 +48,7 @@ function LoginForm() {
     setIsLoading(true);
 
     try {
-      // Step 1: BetterAuth Login
+      // Step 1: Login
       const { error: loginError } = await signIn.email({
         email: formData.email,
         password: formData.password,
@@ -61,25 +59,39 @@ function LoginForm() {
         return;
       }
 
-      // Step 2: Login Session
-      const {
-        data: sessionData,
-        error: sessionError,
-      } = await authClient.getSession();
+      // Step 2: Get User Session
+      const { data: sessionData, error: sessionError } =
+        await authClient.getSession();
 
       if (sessionError || !sessionData?.user) {
-        setError("Login হয়েছে, কিন্তু User Session পাওয়া যায়নি।");
+        setError("User session পাওয়া যায়নি।");
         return;
       }
 
       // Step 3: User Information
       const user = sessionData.user;
+
+      console.log("Logged In User:", user);
+
+      // Step 4: Get JWT Token
+      const tokenResult = await authClient.token();
+
+      if (tokenResult.error || !tokenResult.data?.token) {
+        setError("JWT Token পাওয়া যায়নি।");
+        return;
+      }
+
+      const token = tokenResult.data.token;
+
+      console.log("User JWT Token:", token);
+
+      // Step 5: Role
       const role = user.role || "customer";
 
-      // Step 4: Dashboard
+      // Step 6: Dashboard Redirect
       const dashboardRoute = getDashboardRoute(role);
 
-      // Step 5: Callback URL
+      // Callback URL থাকলে সেটি ব্যবহার
       const callbackUrl = searchParams.get("callbackUrl");
 
       let redirectUrl = dashboardRoute;
@@ -89,25 +101,22 @@ function LoginForm() {
         callbackUrl.startsWith("/") &&
         !callbackUrl.startsWith("//")
       ) {
-        if (callbackUrl.startsWith("/dashboard/")) {
-          const isOwnDashboard =
-            callbackUrl === dashboardRoute ||
-            callbackUrl.startsWith(dashboardRoute + "/");
-
-          if (isOwnDashboard) {
-            redirectUrl = callbackUrl;
-          }
-        } else {
+        if (!callbackUrl.startsWith("/dashboard/")) {
+          redirectUrl = callbackUrl;
+        } else if (
+          callbackUrl === dashboardRoute ||
+          callbackUrl.startsWith(dashboardRoute + "/")
+        ) {
           redirectUrl = callbackUrl;
         }
       }
 
-      // Step 6: Redirect
+      // Step 7: Redirect
       router.replace(redirectUrl);
       router.refresh();
 
     } catch (err) {
-      console.error("CaterPro Login Error:", err);
+      console.error("Login Error:", err);
       setError("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
@@ -189,21 +198,15 @@ function LoginForm() {
           {/* Register */}
           <p className="mt-5 text-center text-sm">
             Don't have an account?{" "}
-
             <Link
-              href={`/register${
-                searchParams.get("callbackUrl")
-                  ? `?callbackUrl=${encodeURIComponent(
-                      searchParams.get("callbackUrl")
-                    )}`
-                  : ""
-              }`}
+              href="/register"
               className="link link-primary font-semibold"
             >
               Create Account
             </Link>
           </p>
 
+          {/* Home */}
           <div className="text-center mt-3">
             <Link href="/" className="link text-sm">
               Back to Home

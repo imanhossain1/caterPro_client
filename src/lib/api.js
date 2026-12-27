@@ -2,7 +2,16 @@
 const serverConnectionApiBaseUrl =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-// সব Catering Packages Fetch
+// Common Auth Headers
+const getAuthHeaders = (token) => ({
+  Authorization: `Bearer ${token}`,
+});
+
+// ========================================
+// PACKAGE APIs
+// ========================================
+
+// সব Packages Fetch
 export const getAllPackages = async () => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/packages`
@@ -17,7 +26,7 @@ export const getAllPackages = async () => {
   return result.data;
 };
 
-// Single Package Fetch by ID
+// Single Package Fetch
 export const getPackageById = async (id) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/packages/${id}`
@@ -32,41 +41,41 @@ export const getPackageById = async (id) => {
   return result.data;
 };
 
+// ========================================
+// BOOKING APIs
+// ========================================
 
-
-// Booking তৈরি করার API
-export async function createBooking(bookingData) {
-  const url = `${serverConnectionApiBaseUrl}/api/bookings`;
-
-  console.log("Booking API URL:", url);
-  console.log("Booking Data:", bookingData);
-
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(bookingData),
-  });
+// নতুন Booking তৈরি
+export const createBooking = async (bookingData, token) => {
+  const response = await fetch(
+    `${serverConnectionApiBaseUrl}/api/bookings`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(token),
+      },
+      body: JSON.stringify(bookingData),
+    }
+  );
 
   const result = await response.json();
 
-  console.log("Booking API Response:", result);
-
   if (!response.ok || !result.success) {
-    throw new Error(
-      result.message || "Booking তৈরি করা যায়নি।"
-    );
+    throw new Error(result.message || "Booking তৈরি করা যায়নি।");
   }
 
   return result.data;
-}
+};
 
-// সব Customer-এর Booking Fetch (Admin ব্যবহারের জন্য)
-export const getAllBookings = async () => {
+// সব Bookings Fetch (Admin)
+export const getAllBookings = async (token) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/bookings`,
-    { cache: "no-store" }
+    {
+      cache: "no-store",
+      headers: getAuthHeaders(token),
+    }
   );
 
   const result = await response.json();
@@ -78,11 +87,16 @@ export const getAllBookings = async () => {
   return result.data;
 };
 
-// নির্দিষ্ট Customer-এর Booking Fetch
-export const getMyBookings = async (email) => {
+// Customer-এর নিজের Bookings Fetch
+export const getMyBookings = async (token) => {
+  console.log('server jabe api js take  token=',token);
+  
   const response = await fetch(
-    `${serverConnectionApiBaseUrl}/api/bookings/my?email=${encodeURIComponent(email)}`,
-    { cache: "no-store" }
+    `${serverConnectionApiBaseUrl}/api/bookings/my`,
+    {
+      cache: "no-store",
+      headers: getAuthHeaders(token),
+    }
   );
 
   const result = await response.json();
@@ -99,9 +113,7 @@ export const getBookingById = async (bookingId, token) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/bookings/${bookingId}`,
     {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: getAuthHeaders(token),
     }
   );
 
@@ -120,9 +132,7 @@ export const cancelBooking = async (bookingId, token) => {
     `${serverConnectionApiBaseUrl}/api/bookings/${bookingId}/cancel`,
     {
       method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: getAuthHeaders(token),
     }
   );
 

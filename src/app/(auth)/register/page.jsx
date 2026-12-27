@@ -4,13 +4,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import { signUp } from "@/lib/auth-client";
 
 export default function RegisterPage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -21,53 +21,62 @@ export default function RegisterPage() {
 
   // Input পরিবর্তন হলে State Update হবে
   function handleChange(event) {
-    setFormData({
-      ...formData,
-      [event.target.name]: event.target.value,
-    });
+    const { name, value } = event.target;
+
+    setFormData((previousData) => ({
+      ...previousData,
+      [name]: value,
+    }));
   }
 
   // Register Submit
   async function handleRegister(event) {
     event.preventDefault();
 
-    setError("");
+    if (loading) return;
 
     // Password যাচাই
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match!");
+      toast.error("Passwords do not match!");
       return;
     }
 
     if (formData.password.length < 8) {
-      setError("Password must be at least 8 characters.");
+      toast.error("Password must be at least 8 characters.");
+      return;
+    }
+
+    if (!formData.name.trim()) {
+      toast.error("Please enter your full name.");
       return;
     }
 
     try {
       setLoading(true);
 
-      // BetterAuth দিয়ে Customer Account তৈরি
+      // Better Auth দিয়ে Customer Account তৈরি
       const { data, error } = await signUp.email({
-        name: formData.name,
-        email: formData.email,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
         password: formData.password,
       });
 
       if (error) {
-        setError(error.message);
+        toast.error(error.message || "Registration failed!");
         return;
       }
 
       console.log("Registration Successful:", data);
+
+      toast.success("Registration successful!");
 
       // Register সফল হলে Home Page-এ যাবে
       router.replace("/");
       router.refresh();
 
     } catch (err) {
-      console.log("Registration Error:", err);
-      setError("Something went wrong. Please try again.");
+      console.error("Registration Error:", err);
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -75,7 +84,7 @@ export default function RegisterPage() {
 
   // Google Login আপাতত চালু হবে না
   function handleGoogleLogin() {
-    setError("Google Login will be available soon.");
+    toast.error("Google Login will be available soon.");
   }
 
   return (
@@ -114,7 +123,11 @@ export default function RegisterPage() {
         </div>
 
         {/* Register Form */}
-        <form onSubmit={handleRegister} className="space-y-5">
+        <form
+          method="post"
+          onSubmit={handleRegister}
+          className="space-y-5"
+        >
 
           {/* Full Name */}
           <div>
@@ -128,6 +141,7 @@ export default function RegisterPage() {
               value={formData.name}
               onChange={handleChange}
               placeholder="Enter your full name"
+              autoComplete="name"
               required
               className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-orange-500"
             />
@@ -145,6 +159,7 @@ export default function RegisterPage() {
               value={formData.email}
               onChange={handleChange}
               placeholder="Enter your email"
+              autoComplete="email"
               required
               className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-orange-500"
             />
@@ -162,6 +177,7 @@ export default function RegisterPage() {
               value={formData.password}
               onChange={handleChange}
               placeholder="Create a password"
+              autoComplete="new-password"
               required
               minLength={8}
               className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-orange-500"
@@ -180,24 +196,18 @@ export default function RegisterPage() {
               value={formData.confirmPassword}
               onChange={handleChange}
               placeholder="Confirm your password"
+              autoComplete="new-password"
               required
               minLength={8}
               className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-orange-500"
             />
           </div>
 
-          {/* Error Message */}
-          {error && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
-              {error}
-            </p>
-          )}
-
           {/* Submit Button */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#12372a] text-white py-3 rounded-lg font-semibold hover:bg-orange-500 transition disabled:opacity-60"
+            className="w-full bg-[#12372a] text-white py-3 rounded-lg font-semibold hover:bg-orange-500 transition disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {loading ? "Creating Account..." : "Create Account"}
           </button>

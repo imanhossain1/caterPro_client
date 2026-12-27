@@ -1,4 +1,4 @@
-
+import { Toaster } from "react-hot-toast";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
@@ -20,6 +20,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={inter.variable}>
       <body className="min-h-screen flex flex-col font-sans antialiased">
+        <Toaster position="top-right" reverseOrder={false} />
         <Navbar />
 
         <main className="flex-1">
