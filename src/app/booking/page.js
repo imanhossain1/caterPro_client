@@ -67,20 +67,20 @@ export default function BookingPage() {
     e.preventDefault();
 
     if (!session?.user) {
-      toast.error("প্রথমে Login করো।");
-      router.push("/login");
+      toast.error("Please login to submit a booking."); 
+      router.push("/sign-in");
       return;
     }
 
     if (!formData.eventType || !formData.eventDate ||
         !formData.eventLocation.trim() || !formData.guestCount ||
         !formData.phone.trim()) {
-      toast.error("সব প্রয়োজনীয় তথ্য পূরণ করো।");
+      toast.error("Please fill in all required fields.");
       return;
     }
 
     if (Number(formData.guestCount) < (selectedPackage.minimumGuests || 1)) {
-      toast.error(`কমপক্ষে ${selectedPackage.minimumGuests || 1} জন Guest প্রয়োজন।`);
+      toast.error(`Minimum ${selectedPackage.minimumGuests || 1} guests required.`);
       return;
     }
 
@@ -89,7 +89,7 @@ export default function BookingPage() {
     });
 
     if (formData.eventDate <= today) {
-      toast.error("ভবিষ্যতের Event Date নির্বাচন করো।");
+      toast.error("Please select a future Event Date.");
       return;
     }
 

@@ -65,6 +65,7 @@ export default function Navbar() {
     { name: "Food Menu", href: "/menu" },
     { name: "About", href: "/about" },
     { name: "Contact", href: "/contact" },
+    { name: "dasboard", href: "/dashboard/customer" },
   ];
 
   // Logout Function
@@ -180,10 +181,10 @@ export default function Navbar() {
               ) : (
                 <>
                   <Link
-                    href="/login"
+                    href="/sign-in"
                     className="text-sm font-semibold text-green-950 transition hover:text-orange-600"
                   >
-                    Login
+                    Sign in
                   </Link>
 
                   <Link

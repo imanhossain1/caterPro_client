@@ -74,6 +74,8 @@ function LoginForm() {
       console.log("Logged In User:", user);
 
       // Step 4: Get JWT Token
+      // এই token frontend session cookie-এর replacement নয়।
+      // Existing backend API-এর Authorization: Bearer <token> header-এ পাঠানো হবে।
       const tokenResult = await authClient.token();
 
       if (tokenResult.error || !tokenResult.data?.token) {
@@ -82,8 +84,7 @@ function LoginForm() {
       }
 
       const token = tokenResult.data.token;
-
-      console.log("User JWT Token:", token);
+      // Token secret হওয়ায় console-এ print করা হচ্ছে না।
 
       // Step 5: Role
       const role = user.role || "customer";
@@ -199,7 +200,7 @@ function LoginForm() {
           <p className="mt-5 text-center text-sm">
             Don't have an account?{" "}
             <Link
-              href="/register"
+              href="/sign-up"
               className="link link-primary font-semibold"
             >
               Create Account
