@@ -1,23 +1,24 @@
 
 // ============================================
-// CATERPRO - CENTRAL API FILE
+// CATERPRO - CENTRAL API
 // ============================================
 
-// Backend server-এর Base URL
 const serverConnectionApiBaseUrl =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-// JWT token Authorization Header
+const adminBookingApiUrl =
+  `${serverConnectionApiBaseUrl}/api/admin/bookings`;
+
+// Common Authorization Header
 const getAuthHeaders = (token) => ({
   Authorization: `Bearer ${token}`,
 });
 
 // ============================================
-// 01. SHARED / PUBLIC APIs
-// Access: Guest, Customer, Manager, Admin
+// 01. PUBLIC / SHARED APIs
 // ============================================
 
-// 01.1 Get All Catering Packages
+// 01.1 Get All Packages
 export const getAllPackages = async () => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/packages`,
@@ -33,7 +34,7 @@ export const getAllPackages = async () => {
   return result.data;
 };
 
-// 01.2 Get Single Package Details
+// 01.2 Get Single Package
 export const getPackageById = async (id) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/packages/${id}`,
@@ -50,11 +51,10 @@ export const getPackageById = async (id) => {
 };
 
 // ============================================
-// 02. CUSTOMER DASHBOARD APIs
-// Role: Customer
+// 02. CUSTOMER APIs
 // ============================================
 
-// 02.1 Create New Booking
+// 02.1 Create Booking
 export const createBooking = async (bookingData, token) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/bookings`,
@@ -90,13 +90,13 @@ export const getMyBookings = async (token) => {
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to fetch my bookings");
+    throw new Error(result.message || "Failed to fetch bookings");
   }
 
   return result.data;
 };
 
-// 02.3 Cancel My Booking
+// 02.3 Cancel Booking
 export const cancelBooking = async (bookingId, token) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/bookings/${bookingId}/cancel`,
@@ -116,11 +116,116 @@ export const cancelBooking = async (bookingId, token) => {
 };
 
 // ============================================
-// 03. MANAGER DASHBOARD APIs
-// Role: Manager
+// 03. MANAGER APIs
 // ============================================
 
-// 03.1 Get All Operational Bookings
+// 03.1 Create Catering Package
+export const createManagerPackage = async (packageData, token) => {
+  const response = await fetch(
+    `${serverConnectionApiBaseUrl}/api/manager/packages`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(token),
+      },
+      body: JSON.stringify(packageData),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to create package");
+  }
+
+  return result.data;
+};
+
+// 03.2 Get All Manager Packages
+export const getManagerPackages = async (token) => {
+  const response = await fetch(
+    `${serverConnectionApiBaseUrl}/api/manager/packages`,
+    {
+      cache: "no-store",
+      headers: getAuthHeaders(token),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to fetch packages");
+  }
+
+  return result.data;
+};
+
+// 03.3 Get Single Manager Package
+export const getManagerPackageById = async (id, token) => {
+  console.log('single id manager package apis ', id, token);
+
+  const response = await fetch(
+    `${serverConnectionApiBaseUrl}/api/manager/packages/${id}`,
+    {
+      cache: "no-store",
+      headers: getAuthHeaders(token),
+    }
+  );
+
+  const result = await response.json();
+  console.log('api js resuklt', result.data)
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to fetch package");
+  }
+
+  return result.data;
+};
+
+// 03.4 Update Manager Package
+export const updateManagerPackage = async (id, packageData, token) => {
+  const response = await fetch(
+    `${serverConnectionApiBaseUrl}/api/manager/packages/${id}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(token),
+      },
+      body: JSON.stringify(packageData),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to update package");
+  }
+
+  return result.data;
+};
+
+// 03.5 Delete Manager Package
+export const deleteManagerPackage = async (id, token) => {
+  const response = await fetch(
+    `${serverConnectionApiBaseUrl}/api/manager/packages/${id}`,
+    {
+      method: "DELETE",
+      headers: getAuthHeaders(token),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to delete package");
+  }
+
+  return result;
+};
+
+// 03.6 Get Manager Bookings
 export const getManagerBookings = async (token) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/bookings`,
@@ -139,7 +244,7 @@ export const getManagerBookings = async (token) => {
   return result.data;
 };
 
-// 03.2 Update Booking Status
+// 03.7 Update Booking Status
 export const updateBookingStatusByManager = async (
   bookingId,
   status,
@@ -167,8 +272,7 @@ export const updateBookingStatusByManager = async (
 };
 
 // ============================================
-// 04. ADMIN DASHBOARD APIs
-// Role: Admin
+// 04. ADMIN APIs
 // ============================================
 
 // 04.1 Get All Bookings
@@ -190,7 +294,7 @@ export const getAllBookings = async (token) => {
   return result.data;
 };
 
-// 04.2 Get Single Booking Details
+// 04.2 Get Single Booking
 export const getBookingById = async (bookingId, token) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/bookings/${bookingId}`,
@@ -203,13 +307,13 @@ export const getBookingById = async (bookingId, token) => {
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to fetch booking details");
+    throw new Error(result.message || "Failed to fetch booking");
   }
 
   return result.data;
 };
 
-// 04.3 Get All Registered Users
+// 04.3 Get All Users
 export const getAllUsers = async (token) => {
   const response = await fetch(
     `${serverConnectionApiBaseUrl}/api/users`,
@@ -249,4 +353,132 @@ export const updateUserRole = async (userId, role, token) => {
   }
 
   return result.data;
+};
+
+// 04.5 Get Admin Bookings with Search and Filters
+export const getAdminBookings = async (token, filters = {}) => {
+  const params = new URLSearchParams();
+
+  if (filters.search) params.set("search", filters.search);
+  if (filters.managerId) params.set("managerId", filters.managerId);
+  if (filters.eventDate) params.set("eventDate", filters.eventDate);
+  if (filters.paymentStatus) {
+    params.set("paymentStatus", filters.paymentStatus);
+  }
+  if (filters.bookingStatus) {
+    params.set("bookingStatus", filters.bookingStatus);
+  }
+
+  const response = await fetch(
+    `${adminBookingApiUrl}?${params.toString()}`,
+    {
+      cache: "no-store",
+      headers: getAuthHeaders(token),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to fetch admin bookings");
+  }
+
+  return result.data;
+};
+
+// 04.6 Get Admin Booking Details
+export const getAdminBookingById = async (token, id) => {
+  const response = await fetch(
+    `${adminBookingApiUrl}/${id}`,
+    {
+      cache: "no-store",
+      headers: getAuthHeaders(token),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to fetch booking details");
+  }
+
+  return result.data;
+};
+
+// 04.7 Update Admin Booking Status
+export const updateAdminBookingStatus = async (token, id, status) => {
+  const response = await fetch(
+    `${adminBookingApiUrl}/${id}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        ...getAuthHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to update status");
+  }
+
+  return result;
+};
+
+// 04.8 Resolve Booking Issue
+export const resolveAdminBookingIssue = async (
+  token,
+  id,
+  resolutionNote
+) => {
+  const response = await fetch(
+    `${adminBookingApiUrl}/${id}/resolve-issue`,
+    {
+      method: "PATCH",
+      headers: {
+        ...getAuthHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ resolutionNote }),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to resolve issue");
+  }
+
+  return result;
+};
+
+// 04.9 Flag or Unflag Booking
+export const updateAdminBookingFlag = async (
+  token,
+  id,
+  flagged,
+  reason
+) => {
+  const response = await fetch(
+    `${adminBookingApiUrl}/${id}/flag`,
+    {
+      method: "PATCH",
+      headers: {
+        ...getAuthHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ flagged, reason }),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to update booking flag");
+  }
+
+  return result;
 };
