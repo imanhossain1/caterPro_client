@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -9,7 +9,8 @@ import toast from "react-hot-toast";
 import { useSession, authClient } from "@/lib/auth-client";
 import { getPackageById, createBooking } from "@/lib/api";
 
-export default function BookingPage() {
+// Booking Form Component
+function BookingForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const packageId = searchParams.get("packageId");
@@ -37,7 +38,9 @@ export default function BookingPage() {
 
     async function loadPackage() {
       try {
-        if (!packageId) throw new Error("Package ID পাওয়া যায়নি।");
+        if (!packageId) {
+          throw new Error("Package ID পাওয়া যায়নি।");
+        }
 
         const data = await getPackageById(packageId);
         setSelectedPackage(data);
@@ -59,7 +62,12 @@ export default function BookingPage() {
 
   // Form Input Change
   function handleChange(e) {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   }
 
   // Booking Submit
@@ -67,20 +75,26 @@ export default function BookingPage() {
     e.preventDefault();
 
     if (!session?.user) {
-      toast.error("Please login to submit a booking."); 
+      toast.error("Please login to submit a booking.");
       router.push("/sign-in");
       return;
     }
 
-    if (!formData.eventType || !formData.eventDate ||
-        !formData.eventLocation.trim() || !formData.guestCount ||
-        !formData.phone.trim()) {
+    if (
+      !formData.eventType ||
+      !formData.eventDate ||
+      !formData.eventLocation.trim() ||
+      !formData.guestCount ||
+      !formData.phone.trim()
+    ) {
       toast.error("Please fill in all required fields.");
       return;
     }
 
-    if (Number(formData.guestCount) < (selectedPackage.minimumGuests || 1)) {
-      toast.error(`Minimum ${selectedPackage.minimumGuests || 1} guests required.`);
+    const minimumGuests = selectedPackage.minimumGuests || 1;
+
+    if (Number(formData.guestCount) < minimumGuests) {
+      toast.error(`Minimum ${minimumGuests} guests required.`);
       return;
     }
 
@@ -146,7 +160,8 @@ export default function BookingPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4">
         <p className="text-red-500">Package পাওয়া যায়নি।</p>
-        <Link href="/packages" className="text-orange-600 font-semibold">
+
+        <Link href="/packages" className="font-semibold text-orange-600">
           Back to Packages
         </Link>
       </div>
@@ -157,7 +172,10 @@ export default function BookingPage() {
     <main className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-amber-50 px-4 py-12">
       <div className="mx-auto max-w-5xl">
 
-        <Link href="/packages" className="font-medium text-orange-600 hover:text-orange-800">
+        <Link
+          href="/packages"
+          className="font-medium text-orange-600 hover:text-orange-800"
+        >
           ← Back to Packages
         </Link>
 
@@ -165,9 +183,11 @@ export default function BookingPage() {
           <p className="font-semibold uppercase tracking-widest text-orange-500">
             CaterPro Booking
           </p>
+
           <h1 className="mt-2 text-3xl font-extrabold text-gray-900 md:text-4xl">
             Make Your Event Special
           </h1>
+
           <p className="mt-2 text-gray-500">
             Complete the form and let us handle your catering.
           </p>
@@ -192,6 +212,7 @@ export default function BookingPage() {
             <div className="my-6 border-t border-gray-700" />
 
             <p className="text-sm text-gray-400">Package Price</p>
+
             <p className="mt-1 text-3xl font-extrabold text-orange-400">
               ৳{selectedPackage.price}
             </p>
@@ -227,6 +248,7 @@ export default function BookingPage() {
                   <label className="mb-2 block text-sm font-semibold text-gray-700">
                     {label}
                   </label>
+
                   <input
                     type={type}
                     name={name}
@@ -246,6 +268,7 @@ export default function BookingPage() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Event Type
                 </label>
+
                 <select
                   name="eventType"
                   value={formData.eventType}
@@ -266,6 +289,7 @@ export default function BookingPage() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Event Date
                 </label>
+
                 <input
                   type="date"
                   name="eventDate"
@@ -284,6 +308,7 @@ export default function BookingPage() {
               <label className="mb-2 block text-sm font-semibold text-gray-700">
                 Number of Guests
               </label>
+
               <input
                 type="number"
                 name="guestCount"
@@ -300,6 +325,7 @@ export default function BookingPage() {
               <label className="mb-2 block text-sm font-semibold text-gray-700">
                 Special Requirements
               </label>
+
               <textarea
                 name="specialRequirements"
                 value={formData.specialRequirements}
@@ -315,7 +341,9 @@ export default function BookingPage() {
               disabled={submitting}
               className="w-full rounded-xl bg-orange-600 py-4 font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-gray-400"
             >
-              {submitting ? "Submitting Booking..." : "Confirm Your Booking →"}
+              {submitting
+                ? "Submitting Booking..."
+                : "Confirm Your Booking →"}
             </button>
 
             <p className="text-center text-xs text-gray-400">
@@ -325,5 +353,20 @@ export default function BookingPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+// Main Booking Page with Suspense
+export default function BookingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-orange-600">
+          Loading booking page...
+        </div>
+      }
+    >
+      <BookingForm />
+    </Suspense>
   );
 }
